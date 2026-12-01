@@ -48,6 +48,9 @@ jobs:
       - name: Install locked frontend dependencies
         working-directory: control-center
         run: pnpm install --frozen-lockfile
+      - name: Build frontend for tests
+        working-directory: control-center
+        run: pnpm build
       - name: Check Rust formatting
         working-directory: control-center/src-tauri
         run: cargo fmt -- --check
