@@ -409,11 +409,11 @@ function App() {
   const [notice, setNotice] = useState<{ kind: "success" | "error"; text: string } | null>(null);
   const t = copy[locale] as Copy;
   const webPlatform = detectWebPlatform();
-  const releasesUrl = "https://github.com/a0984076234-byte/Codex-boot-animation/releases/latest";
-  const releaseAssetBase = `https://github.com/a0984076234-byte/Codex-boot-animation/releases/download/v${appVersion}/`;
+  const releasesUrl = "https://github.com/Faker-Yu/Codex-boot-animation/releases/latest";
+  const releaseAssetBase = `https://github.com/Faker-Yu/Codex-boot-animation/releases/download/v${appVersion}/`;
   const windowsDownload = `${releaseAssetBase}CodexBootAnimation-${appVersion}-win-x64-control-center.zip`;
   const macDownload = `${releaseAssetBase}CodexBootAnimation-${appVersion}-macos-arm64.dmg`;
-  const installGuideUrl = "https://github.com/a0984076234-byte/Codex-boot-animation/blob/main/docs/INSTALLATION.md";
+  const installGuideUrl = "https://github.com/Faker-Yu/Codex-boot-animation/blob/main/docs/INSTALLATION.md";
 
   const load = async () => {
     try {

@@ -10,7 +10,7 @@
 
 网站不修改系统入口；网页里的选择和编辑不会自动同步到桌面。自选 GitHub 主题需要在桌面控制中心再次导入同一仓库地址。演示主题 ZIP 解压后，使用“导入本地主题”选择含 `codex-theme.json` 的目录。主题 ZIP 本身不是可执行应用。
 
-下载与校验文件都在 [GitHub Releases](https://github.com/a0984076234-byte/Codex-boot-animation/releases/latest)。
+下载与校验文件都在 [GitHub Releases](https://github.com/Faker-Yu/Codex-boot-animation/releases/latest)。
 
 ## Windows 10/11 x64
 

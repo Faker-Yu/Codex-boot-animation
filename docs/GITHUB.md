@@ -1,6 +1,6 @@
 # 发布到 GitHub
 
-仓库：[`a0984076234-byte/Codex-boot-animation`](https://github.com/a0984076234-byte/Codex-boot-animation)，可见性：Public，默认分支：`main`。
+仓库：[`Faker-Yu/Codex-boot-animation`](https://github.com/Faker-Yu/Codex-boot-animation)，可见性：Public，默认分支：`main`。
 
 项目公开名称为 **Codex Boot Animation**。`DragonCodexBoot*` 只作为兼容旧安装的原生内部文件名保留。
 
@@ -57,7 +57,7 @@ Release 包含：
 
 ## English
 
-The repository is already created and points to `a0984076234-byte/Codex-boot-animation`. Do not run `gh repo create` again. Verify the remote with `git remote -v`, then create a version tag to publish a release:
+The repository is already created and points to `Faker-Yu/Codex-boot-animation`. Do not run `gh repo create` again. Verify the remote with `git remote -v`, then create a version tag to publish a release:
 
 ```sh
 git tag v0.2.1
