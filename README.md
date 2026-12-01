@@ -18,20 +18,20 @@
 
 ### 本地启动控制中心
 
-需要 Node.js 20+、Rust stable 和 Tauri CLI：
+需要 Node.js 24、pnpm 10 和 Rust stable。Tauri CLI 随项目依赖安装：
 
 ```sh
 cd control-center
-npm install
-npm run tauri dev
+pnpm install --frozen-lockfile
+pnpm tauri dev
 ```
 
 如果只想在浏览器中查看主题和播放动画预览，不需要 Rust 或 Tauri：
 
 ```sh
 cd control-center
-npm install
-npm run dev
+pnpm install --frozen-lockfile
+pnpm dev
 ```
 
 然后打开终端显示的 Vite 地址（默认是 `http://localhost:1420`）。浏览器模式会加载仓库自带主题，也支持公开 GitHub 主题、本地主题文件夹和时间线编辑；它不会修改 Windows 快捷方式、macOS LaunchAgent 或其他系统启动入口。完整的启用、停用、备份和恢复功能只能在 Tauri 桌面控制中心中使用。

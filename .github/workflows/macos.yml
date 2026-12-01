@@ -12,11 +12,17 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-14
+    runs-on: macos-15
+    timeout-minutes: 30
+    concurrency:
+      group: macos-build-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref_type != 'tag' }}
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
+      - name: Verify Apple Silicon runner
+        run: test "$(uname -m)" = arm64
       - name: Run Swift package tests
         run: swift test --package-path macos
       - name: Build and verify macOS app bundle
@@ -28,40 +34,60 @@ jobs:
           ditto build/DragonCodexBoot.app control-center/resources/macos/DragonCodexBoot.app
       - name: Build and verify standalone Apple Silicon app and package
         run: ./scripts/test-macos-standalone.sh
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: control-center/package.json
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: control-center/pnpm-lock.yaml
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
+      - name: Install locked frontend dependencies
+        working-directory: control-center
+        run: pnpm install --frozen-lockfile
+      - name: Check Rust formatting
+        working-directory: control-center/src-tauri
+        run: cargo fmt -- --check
+      - name: Test control center
+        working-directory: control-center/src-tauri
+        run: cargo test --locked
       - name: Build Tauri control center
         working-directory: control-center
+        run: pnpm tauri build --bundles app -- --locked
+      - name: Package and verify macOS control center
+        working-directory: control-center
         run: |
-          npm install
-          npm run build
-          cargo fmt --manifest-path src-tauri/Cargo.toml -- --check
-          cargo test --manifest-path src-tauri/Cargo.toml
-          npm run tauri -- build --bundles app
-          codesign --force --deep --sign - \
-            "src-tauri/target/release/bundle/macos/Codex Boot Animation.app"
-          codesign --verify --deep --strict \
-            "src-tauri/target/release/bundle/macos/Codex Boot Animation.app"
           app="src-tauri/target/release/bundle/macos/Codex Boot Animation.app"
+          codesign --force --deep --sign - "$app"
+          codesign --verify --deep --strict "$app"
           test -x "$app/Contents/Resources/native/macos/DragonCodexBoot.app/Contents/MacOS/DragonCodexBootMac"
           test -s "$app/Contents/Resources/demo/codex-theme.json"
           cmp ../media/startup.mp4 "$app/Contents/Resources/demo/media/startup.mp4"
           version="$(tr -d '\r\n' < ../VERSION)"
+          package="dist/CodexBootAnimation-$version-macos-arm64"
           mkdir -p dist
-          ditto -c -k --sequesterRsrc --keepParent \
-            "src-tauri/target/release/bundle/macos/Codex Boot Animation.app" \
-            "dist/CodexBootAnimation-$version-macos-arm64.zip"
-          hdiutil create -volname "Codex Boot Animation" \
-            -srcfolder "src-tauri/target/release/bundle/macos/Codex Boot Animation.app" \
-            -ov -format UDZO \
-            "dist/CodexBootAnimation-$version-macos-arm64.dmg"
           unpacked="$(mktemp -d)"
-          ditto -x -k "dist/CodexBootAnimation-$version-macos-arm64.zip" "$unpacked"
+          trap 'rm -rf "$unpacked"' EXIT
+          ditto -c -k --sequesterRsrc --keepParent "$app" "$package.zip"
+          ditto -x -k "$package.zip" "$unpacked"
           codesign --verify --deep --strict "$unpacked/Codex Boot Animation.app"
+          dmg_log="$unpacked/hdiutil.log"
+          for attempt in 1 2 3; do
+            if hdiutil create -volname "Codex Boot Animation" \
+              -srcfolder "$app" -ov -format UDZO "$package.dmg" > "$dmg_log" 2>&1; then
+              cat "$dmg_log"
+              break
+            fi
+            cat "$dmg_log" >&2
+            if [[ "$attempt" == 3 ]] || ! grep -Fq 'Resource busy' "$dmg_log"; then
+              exit 1
+            fi
+            sleep "$((attempt * 5))"
+          done
+          hdiutil verify "$package.dmg"
       - uses: actions/upload-artifact@v4
         with:
           name: CodexBootAnimation-macos-arm64

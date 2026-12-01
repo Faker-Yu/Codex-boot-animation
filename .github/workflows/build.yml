@@ -13,6 +13,10 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    timeout-minutes: 30
+    concurrency:
+      group: windows-build-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref_type != 'tag' }}
     steps:
       - uses: actions/checkout@v5
         with:
@@ -26,10 +30,15 @@ jobs:
       - name: Check repository and package
         shell: powershell
         run: ./scripts/verify-repository.ps1
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: control-center/package.json
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: control-center/pnpm-lock.yaml
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@stable
       - name: Stage Windows native sidecar
@@ -41,15 +50,22 @@ jobs:
           }
           New-Item -ItemType Directory -Path $destination -Force | Out-Null
           Copy-Item -Path (Join-Path $PWD 'build/DragonCodexBoot/*') -Destination $destination -Recurse -Force
+      - name: Install locked frontend dependencies
+        working-directory: control-center
+        run: pnpm install --frozen-lockfile
+      - name: Check Rust formatting
+        working-directory: control-center/src-tauri
+        run: cargo fmt -- --check
+      - name: Test control center
+        working-directory: control-center/src-tauri
+        run: cargo test --locked
       - name: Build Tauri control center
+        working-directory: control-center
+        run: pnpm tauri build --bundles nsis -- --locked
+      - name: Package and verify portable control center
         working-directory: control-center
         shell: powershell
         run: |
-          npm install
-          npm run build
-          cargo fmt --manifest-path src-tauri/Cargo.toml -- --check
-          cargo test --manifest-path src-tauri/Cargo.toml
-          npm run tauri -- build --bundles nsis
           $version = (Get-Content ../VERSION -Raw).Trim()
           $portable = Join-Path $PWD "dist/CodexBootAnimation-$version-win-x64-control-center"
           New-Item -ItemType Directory -Path $portable -Force | Out-Null
